@@ -20,15 +20,14 @@ space before you run Ansible.**
 <!-- TOC depthFrom:2 -->
 
 - [Running the playbook](#running-the-playbook)
-- [Local test installation with Vagrant](#local-test-installation-with-vagrant)
 - [Configuring the installation](#configuring-the-installation)
     - [Setting the image version](#setting-the-image-version)
     - [Setting the web address](#setting-the-web-address)
     - [Enabling and disabling components](#enabling-and-disabling-components)
     - [Configuring the available datasets](#configuring-the-available-datasets)
     - [Using existing THREDDS catalogs](#using-existing-thredds-catalogs)
-    - [Fowarding access logs](#fowarding-access-logs)
-- [Testing the service endpoints](#testing-service-endpoints)
+    - [Forwarding access logs](#forwarding-access-logs)
+- [Testing the service endpoints](#testing-the-service-endpoints)
 - [Enabling SSL](#enabling-ssl)
 - [Enabling access control](#enabling-access-control)
 
@@ -59,10 +58,7 @@ defining the hosts that you want to deploy to:
 esgf.example.org
 ```
 
-Hosts in the `data` group are deployed as data nodes. For a combined node,
-place the host in both `[data]` and `[index]` and follow the
-[Ansible Index Node deployment guide](./deploy-ansible-index-node.md) for its
-index-specific configuration.
+Hosts in the `[data]` group are deployed as ESGF Data Nodes.
 
 Variables can be overridden on a per-group or per-host basis by placing YAML files in your
 configuration directory at `/my/esgf/config/group_vars/[group name].yaml` or
@@ -74,29 +70,6 @@ Once you have configured your inventory and host/group variables, you can run th
 ```sh
 ansible-playbook -i /my/esgf/config/inventory.ini ./deploy/ansible/playbook.yml
 ```
-
-## Local test installation with Vagrant
-
-This repository includes a [Vagrantfile](../Vagrantfile) that deploys a simple test server using the
-Ansible method. This test server is configured to serve data from
-[roocs/mini-esgf-data](https://github.com/roocs/mini-esgf-data).
-
-To deploy a test server, first install [VirtualBox](https://www.virtualbox.org/) and
-[Vagrant](https://www.vagrantup.com/), then run:
-
-```sh
-vagrant up
-```
-
-After waiting for the containers to start, the THREDDS interface will be available at http://192.168.100.100.nip.io/thredds.
-
-**NOTE:** The Vagrant installation is known to have problems when run from a Windows host. We do not recommend
-installing from Windows.
-
-> **Current status:** The Vagrantfile configures the host in both `[data]` and
-> `[index]` groups and adds a Solr replica, so this is a combined-node test,
-> not a data-only deployment. The Vagrant test is outdated and currently does
-> not work; the instructions above are retained for reference.
 
 ## Configuring the installation
 
@@ -168,14 +141,15 @@ sophisticated service like [AWS Route 53](https://aws.amazon.com/route53/) to do
 ### Enabling and disabling components
 
 The Ansible playbook allows individual data-node components to be enabled or
-disabled using variables. By default, all data-node components are deployed.
+disabled using variables. By default, the main data-serving components are enabled.
 
 The following variables control which components are deployed:
 
 ```yaml
-thredds_enabled: true/false
-fileserver_enabled: true/false
+thredds_enabled: true
+fileserver_enabled: true
 ```
+Set either variable to `false` to disable the corresponding component.
 
 ### Configuring the available datasets
 
@@ -299,7 +273,7 @@ As long as the files are not symlinks, they will be automatically installed to t
 
 ## Enabling access control
 
-By enabling and configurating the "auth service" and "opa" containers, you will be able to restrict access to any part of the installation based on a customisable authorization policy. This is useful if you want to restrict download or subsetting operations for certain datasets, or access to resources on an index node such as publication endpoints.
+By enabling and configurating the "auth service" and "opa" containers, you will be able to restrict access to any part of the installation based on a customisable authorization policy. This is useful if you want to restrict download or subsetting operations for certain datasets.
 
 To enable the auth components, you will need to add the following to either your group or host vars:
 
@@ -370,7 +344,7 @@ The default policy will deny requests from hostnames other than the one configur
 opa_policy_server_host: example.com
 ```
 
-*Note: If you have multiple nodes with different server names, e.g. "esgf.data.example.org" and "esgf.index.example.org", then you'll need to configure this separately for each host using host vars*
+*Note: If you have multiple Data Nodes with different hostnames, configure this separately for each host using host vars.*
 
 Optionally, use the "opa_log_level" variable to configure the logging level of the OPA container. Set this to `debug` for troubleshooting.
 
